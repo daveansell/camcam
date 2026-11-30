@@ -897,11 +897,11 @@ class ArbitraryBox(Part):
         part.tag = self.name+"_"+f
     # iterate through the internal joints
         for joint in face['internal_joints']:
-            if self.project(joint['to3D']-joint['from3D'],face).cross(self.project(joint['otherface']['normal'] * joint['otherface']['wood_direction'],face))[2]>0:
+            if self.project(joint['to3D']-joint['from3D'],face).cross(self.project(joint['otherface']['normal'] * joint['otherface']['wood_direction'],face))[2]*face['wood_direction']>0:
                 cutside='left'
             else:
                 cutside='right'
-
+        
 #            if (joint['to3D']-joint['from3D']).cross( 
 #                    joint['otherface']['normal'] * joint['otherface']['wood_direction']
  #                   ).dot(face['normal']) >0:
@@ -1763,43 +1763,46 @@ class ArbitraryBox(Part):
             for intersection in intersections:
                 otherface=self.faces[intersection['otherface']]
                 face=self.faces[intersection['face']]
-                if(otherface['normal'].dot(point3d-lastpoint3d)*otherface['wood_direction'] >0):
-                    d=1
+                if 'noSlots' in face and face['noSlots'] or 'noSlots' in 'otherface' and face['noSlots']:
+                    pass
                 else:
-                    d=-1
-                if(otherface['reversed']):
-                    D=1
-                else:
-                    D=-1
-                slotPerp = V(
-                        otherface['normal'].dot( face['x'])*otherface['wood_direction'], 
-                        otherface['normal'].dot( face['y'] )
-                        )
-                slotAlong = (intersection['midPoint'] - intersection['edgePoint'] ).normalize()
-                edgeAlong = (point-lastpoint).normalize()
-                slotW = D*slotPerp/abs(self.unproject(slotPerp,face).dot(otherface['normal']))*otherface['thickness']
-                # fix slot direction being different from edge direction (edge seems to be right)
-                if (edgeAlong*d).dot(slotW) <0:
-                    slotW *=-1
+                    if(otherface['normal'].dot(point3d-lastpoint3d)*otherface['wood_direction'] >0):
+                        d=1
+                    else:
+                        d=-1
+                    if(otherface['reversed']):
+                        D=1
+                    else:
+                        D=-1
+                    slotPerp = V(
+                            otherface['normal'].dot( face['x'])*otherface['wood_direction'], 
+                            otherface['normal'].dot( face['y'] )
+                            )
+                    slotAlong = (intersection['midPoint'] - intersection['edgePoint'] ).normalize()
+                    edgeAlong = (point-lastpoint).normalize()
+                    slotW = D*slotPerp/abs(self.unproject(slotPerp,face).dot(otherface['normal']))*otherface['thickness']
+                    # fix slot direction being different from edge direction (edge seems to be right)
+                    if (edgeAlong*d).dot(slotW) <0:
+                        slotW *=-1
                         
-                p  = PIncurve(intersection['edgePoint'], radius=self.slot_rad)
-                p1 = PSharp(intersection['midPoint']+slotAlong*self.slot_extra)
-                p2 = PSharp(intersection['midPoint']+slotW + slotAlong*self.slot_extra)
-                p3 = PIncurve(intersection['edgePoint']+edgeAlong *otherface['thickness']*d/ abs(slotPerp.normalize().dot(edgeAlong)), radius=self.slot_rad)
-                if(d==1):
-                    ret.append([p, p1,p2,p3])
-                else:
-                    ret.append( [p3,p2,p1,p])
-            if len(ret)==1:
-                return ret[0]
-            if len(ret)==2:
-                if (ret[0][3].pos-ret[1][0].pos).length()<0.001 and (ret[0][2].pos-ret[1][1].pos).length()<0.001:
-                    return [ret[0][0], ret[0][1], ret[1][2], ret[1][3]]
-                if (ret[1][3].pos-ret[0][0].pos).length()<0.001 and (ret[1][2].pos-ret[0][1].pos).length()<0.001:
-                    return [ret[1][0], ret[1][1], ret[0][2], ret[0][3]]
-                else:
-                    return ret[0]+ret[1]
-
+                    p  = PIncurve(intersection['edgePoint'], radius=self.slot_rad)
+                    p1 = PSharp(intersection['midPoint']+slotAlong*self.slot_extra)
+                    p2 = PSharp(intersection['midPoint']+slotW + slotAlong*self.slot_extra)
+                    p3 = PIncurve(intersection['edgePoint']+edgeAlong *otherface['thickness']*d/ abs(slotPerp.normalize().dot(edgeAlong)), radius=self.slot_rad)
+                    if(d==1):
+                        ret.append([p, p1,p2,p3])
+                    else:
+                        ret.append( [p3,p2,p1,p])
+                if len(ret)==1:
+                    return ret[0]
+                if len(ret)==2:
+                    if (ret[0][3].pos-ret[1][0].pos).length()<0.001 and (ret[0][2].pos-ret[1][1].pos).length()<0.001:
+                        return [ret[0][0], ret[0][1], ret[1][2], ret[1][3]]
+                    if (ret[1][3].pos-ret[0][0].pos).length()<0.001 and (ret[1][2].pos-ret[0][1].pos).length()<0.001:
+                        return [ret[1][0], ret[1][1], ret[0][2], ret[0][3]]
+                    else:
+                        return ret[0]+ret[1]
+                return []
     # check if point is on a line
     def point_on_line(self, point, line):
         return (line[0]-point).length() + (line[1]-point).length() - (line[1]-line[0]).length() <0.001
