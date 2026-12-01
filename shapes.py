@@ -1551,6 +1551,9 @@ class ButtJoint(list):
         else:
             pointtype=PSharp
 #               if abs(extra)>0 and startmode == 'on' and lastcorner != 'off':
+        if depression and startmode=='on':
+            self.append(pointtype(start))
+
         if abs(extra)>0 and  (startmode == 'off') and (joint_type=='concave' or lastcorner!=startmode):
             self.append(pointtype(start+last_offset+perp*thickness))
         elif abs(extra)>0 and not  (startmode == 'off' and lastcorner == 'off') and not lastparallel:
@@ -1564,6 +1567,8 @@ class ButtJoint(list):
             self.append(pointtype(end-next_offset+perp*thickness))
         elif  abs(extra)>0 and not (endmode == 'off' and nextcorner == 'off') and not nextparallel:
             self.append(pointtype(end-next_offset))
+        if depression and startmode=='on':
+            self.append(pointtype(end))
 
 class AngledButtJoint(ButtJoint):
     def __init__(self, start, end, side, linemode, startmode, endmode, hole_spacing, thickness, cutterrad,  angle, lineside='back', **config):
