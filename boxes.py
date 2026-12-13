@@ -200,6 +200,7 @@ class ArbitraryBox(Part):
             if face['cut_from']<0:
                 pass
                 face['isback']=True
+
             face['good_direction'] = face['cut_from']
             
         #               face['zoffset'] += face['thickness']
@@ -299,7 +300,8 @@ class ArbitraryBox(Part):
             else:
                 self.get_border(face['part'],  f, face, 'external')
             self.align3d_face(face['part'], f, face)
-
+            if 'isback' in face and face['isback']:
+                face['part'].isback=True
         for f in faces:
             face=faces[f]
 
