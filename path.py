@@ -2769,7 +2769,7 @@ class Plane(Part):
         self.name=name
         self.transform=False
         self.parent=False
-        self.varlist = ['order','transform','side', 'colour', 'cutter','downmode','mode','prefix','postfix','settool_prefix','settool_postfix','rendermode','mode', 'sort', 'toolchange', 'linewidth', 'forcestepdown', 'forcecutter', 'stepdown','finishdepth', 'forcecolour', 'border', 'layer','partial_fill','finishing','fill_direction','precut_z', 'cutter', 'offset', 'blendTolerance']
+        self.varlist = ['order','transform','side', 'colour', 'cutter','downmode','mode','prefix','postfix','settool_prefix','settool_postfix','rendermode','mode', 'sort', 'toolchange', 'linewidth', 'forcestepdown', 'forcecutter', 'stepdown','finishdepth', 'forcecolour', 'border', 'layer','partial_fill','finishing','fill_direction','precut_z', 'cutter', 'offset', 'blendTolerance', 'clear_height']
         self.out=''
         self.isCopy=False
         self.copied=False
@@ -3165,18 +3165,24 @@ class Plane(Part):
                 os.system("/usr/bin/unix2dos "+self.sanitise_filename(filename+config['file_suffix']))
 
     def offset_gcode(self, output, offset):
+        if(type(output) is list):
+            output='\n'.join(output)
         def reg_add_offset(m):
             if len(m.group(1)) and len(m.group(2)):
                 axismap={'X':0, 'Y':1, 'Z':2}
                 val=float(m.group(2))
                 val += offset[axismap[m.group(1)]]
+                print(m.group(1)+str(round(val,3)))
+
                 return m.group(1)+str(round(val,3))
             else:
-                return m.group(0)
+                print(m.group(0))
+                return str(m.group(0))
 
-        reg = re.compile('([XYZ])([\d\.-]+)')
+        regexp = re.compile(r'([XYZ])([\d\.-]+)')
         tempoutput=output
-        return reg.sub(reg_add_offset, tempoutput)
+	
+        return re.sub(pattern=regexp, repl=reg_add_offset, string=tempoutput)
 
     def sanitise_filename(self,filename):
         return "".join(x for x in filename if x.isalnum() or x in '-._')
