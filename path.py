@@ -330,7 +330,6 @@ class Path(object):
                     config['sidefeed'] = mat['sidefeed']
         if 'stepdown' in config and config['stepdown'] and 'sidefeed' in config and config['sidefeed'] and config['stepdown']>1.5*tool['diameter']:
             config['sidefeed']*= 1.5*tool['diameter']/config['stepdown']
-            print("cutter"+str(cutter)+'spindleRPM'+str(config['spindleRPM'])+ 'sidefeed'+str(config['sidefeed']))
     def get_chip_loading(self, rad, values):
         diam = rad*2
         for d in sorted(values):
@@ -345,7 +344,7 @@ class Path(object):
             if 'stepdown' not in config or type(config['stepdown']) is not int and type(config['stepdown']) is not float:
                 config['stepdown']=mat['stepdown']
             else:
-                print("existing stepdown")
+                pass
             config['kress_setting']=mat['kress_setting']
             if 'mill_dir' in mat:
                 config['mill_dir']=mat['mill_dir']
@@ -920,12 +919,13 @@ class Path(object):
         points = []
         for p in poly:
             points.append((p[0],p[1]))
-
+        # is the point inside the polygon
         sPoly = shapely.geometry.Polygon(points)
         sPoint = shapely.geometry.Point(point[0],point[1])
         ret = sPoly.contains(sPoint)
         if ret:
             return ret
+        # If not is ti within 0.01mm of the line (at which point we will say this counts to avoid floating point issues)
         points.append((poly[0][0], poly[0][1]))
         sLine = shapely.geometry.LineString(points)
         if(sPoint.distance(sLine)<0.01):
@@ -1147,7 +1147,6 @@ class Path(object):
     def centreOfMass(self):
         self.makeShapely()
         c=shapely.centroid(self.shapelyPolygon).coords[0]
-        print(c[0])
         return V(c[0],c[1])
 
     def area(self):
@@ -1175,9 +1174,7 @@ class Path(object):
             step = distance/steps
         else:
             steps = 100
-        print ("distance="+str(distance)+" steps="+str(steps)+" step="+str(step))
         polTree = self.fill_path_step( side, step, poly, steps)
-        print(polTree)
         polPaths = self.make_fill_path(polTree, cutDirection)
         fillPath = Pathgroup()
         for p in polPaths:
@@ -1185,7 +1182,6 @@ class Path(object):
                 path = Path(closed=True, side='on', z1=self.z1)
                 path.add_points(p)
                 fillPath.add(path)
-                print (len(fillPath.paths[-1].points))
         return fillPath
 
     def make_fill_path(self, polTree, cutDirection, depth=0):
@@ -1571,7 +1567,6 @@ class Path(object):
             stroke=config['stroke']
         else:
             stroke='0.1px'
-        print("<path d=\""+ret+"\"  style='stroke-width:"+str(stroke)+";"+opacity+"' fill='"+fill+"' stroke='"+colour+"'/>\n")
         return comments+"<path d=\""+ret+"\"  style='stroke-width:"+str(stroke)+";"+opacity+"' fill='"+fill+"' stroke='"+colour+"'/>\n"
 
     def render_path_gcode(self,path,config):
@@ -1580,7 +1575,7 @@ class Path(object):
             if 'blendTolerance' in config:
                 if config['blendTolerance']>0:
                     ret+="G64P"+str(config['blendTolerance'])+"\n"
-                    print("blendTolerance="+str(config['blendTolerance']))
+                    #print("blendTolerance="+str(config['blendTolerance']))
                 else:
                     if 'blendTolerance' in config:
                         ret+="G61\n"
@@ -1674,13 +1669,11 @@ class Path(object):
             fill = config['fill_colour']
         else:
             fill = 'none'
-        print("add_colour"+str(self))
         for cut in self.output:
             if '_colour' not in cut or not cut['_colour']:
                 cut['_colour']=colour
             if '_fill' not in cut or not cut['_fill']:
                 cut['_fill']=fill
-            print("cut fill"+str(fill))
             if 'opacity' in config:
                 cut['_opacity'] = config['opacity']
             if self.closed:
@@ -1956,7 +1949,8 @@ class Path(object):
 #                               else:
 #                                       return [{"cmd":"G42"}]
     def cut_filled(self,z0=False,z1=False,side='on',dir=False):
-        print("cut filled\n")
+        #print("cut filled\n")
+        pass
 # find a tangent to the first segment of the path to allow the cutter to work
     def runin(self, cutterrad, direction, mode='down', side='on', ):
         #if self.isreversed:

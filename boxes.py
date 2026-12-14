@@ -200,6 +200,7 @@ class ArbitraryBox(Part):
             if face['cut_from']<0:
                 pass
                 face['isback']=True
+
             face['good_direction'] = face['cut_from']
             
         #               face['zoffset'] += face['thickness']
@@ -299,7 +300,8 @@ class ArbitraryBox(Part):
             else:
                 self.get_border(face['part'],  f, face, 'external')
             self.align3d_face(face['part'], f, face)
-
+            if 'isback' in face and face['isback']:
+                face['part'].isback=True
         for f in faces:
             face=faces[f]
 
@@ -368,13 +370,19 @@ class ArbitraryBox(Part):
                         #    t=PSharp(point)
                    #     p.add_point(t)
                     #    c+=1
-                    poly=self.simpleBorderPolygon(face,True)#p.polygonise(5)
+                    poly=self.simpleBorderPolygon(face,True, physical=True)#p.polygonise(5)
+                    if side[0][0]=='supLeftObj' and f=='supLeftEye':
+                        print(" face1="+str(side[0][0])+" face="+str(f))
+                        print("p1p="+str(p1p)+" p2p="+str(p2p))
+                        print(poly)
                     if p.contains_point(p1p,poly) and p.contains_point(p2p, poly) and abs(p1p[2])<0.05 and abs(p2p[2])<0.05:
                         self.faces[f]['internal_joints'].append( { 'side':s, 'otherside':side[0], 'from':p1p, 'to':p2p, 'otherface':face1, 'otherf':side[0][0], 'sidedat':side, 'from3D':p1, 'to3D':p2 } )
                         side.append( [ '_internal', f, len(self.faces[f]['internal_joints'])-1 ])
+                        if (len(side)>2):
+                            print ("%%%%% 3 part side" + str(side))
                         self.find_angle(s, side)
         # The edge cross the normal gives you a vector that is in the plane and perpendicular to the edge
-        svec1 = (face1['points'][ (side[0][1]-1)%len(face1['points']) ] - face1['points'][side[0][1]]).cross( face1['normal'] ).normalize()
+   #     svec1 = (face1['points'][ (side[0][1]-1)%len(face1['points']) ] - face1['points'][side[0][1]]).cross( face1['normal'] ).normalize()
 
 
 
@@ -436,9 +444,13 @@ class ArbitraryBox(Part):
     def tuple_to_vec(self, t):
         return V(t[0], t[1], t[2])
 # create a border path with no joints etc for finding intesections etc.
-    def simpleBorder(self, face, control=False):
+    def simpleBorder(self, face, control=False, physical=False):
         path = Path(closed=True)
         p=0
+        if physical:
+            flip = face['good_direction']
+        else:
+            flip = 1
         # reinsert control points
         for i,point in enumerate(face['ppoints']):
             if control and len(face['controlPoints'][i]):
@@ -480,10 +492,13 @@ class ArbitraryBox(Part):
                 path.add_point(point)
 
             p+=1
+        for i in range(0,len(path.points)):
+            p=path.points[i].pos
+            path.points[i].pos=V(p[0]*flip, p[1], p[2])
         #self.add(Part(name='simpleBorder', layer='simpleBorder', border=path))
         return path
-    def simpleBorderPolygon(self, face, control=False):
-        path = self.simpleBorder(face, control)
+    def simpleBorderPolygon(self, face, control=False, physical=False):
+        path = self.simpleBorder(face, control, physical)
         return path.polygonise(direction=None)
 
     def get_border(self, part, f, face, mode, firstPoint=0, **config):
@@ -1291,6 +1306,11 @@ class ArbitraryBox(Part):
         elif len(side) ==1:
             if prop=="joint_mode":
                 face[prop][scount] = 'straight'
+        elif len(side) >2:
+            print("Joint has more than 2 sides"+str(side))
+            print(str(self.faces[side[0][0]]['points'][side[0][1]])+" to "+str(self.faces[side[0][0]]['points'][side[0][1]-1]))
+            if prop=="joint_mode":
+                face[prop][scount] = 'straight'
         else:
             if prop not in face:
                 face[prop]={}
@@ -1309,10 +1329,6 @@ class ArbitraryBox(Part):
                 else:
                     face[prop][scount]=None
                     intJoint[prop] = None
-                if prop=='joint_depth':
-                    print("***** joint_depth")
-                    print(prop)
-                    print(intJoint)
                 return
             if side[0][0]==f:
                 otherf = side[1][0]
@@ -1391,17 +1407,23 @@ class ArbitraryBox(Part):
         for point in points:
             sval = [f, p]
             sid = self.get_sid(point, points[(p-1)%len(points)])
-            if sid in self.sides:
-                self.sides[sid].append(sval)
-            else:
-                self.sides[sid] = [sval]
-            self.faces[f]['sides'].append(sid)
-            p+=1
+            if f=='supLeftObj':
+                print ("supleftobj sid="+str(sid))
+            if f=='supLeftEye':
+                print ("suplefteye sid="+str(sid))
 
-        if len(self.sides[sid]) > 2:
-            print(self.sides[sid])
-            print(sid)
-            raise ValueError("more than 2 faces with the same side "+str(self.sides[sid]))
+            if((point-points[(p-1)%len(points)]).length()>0.01): # If the side has zero length we aren't going to consider it as you cant get a joint in there
+                if sid in self.sides:
+                    self.sides[sid].append(sval)
+                else:
+                    self.sides[sid] = [sval]
+                self.faces[f]['sides'].append(sid)
+                p+=1
+
+                if len(self.sides[sid]) > 2:
+                    print(self.sides[sid])
+                    print(sid)
+                    raise ValueError("more than 2 faces with the same side "+str(self.sides[sid]))
 
     def set_joint_type(self, s, side):
         face1 = self.faces[side[0][0]]
