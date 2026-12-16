@@ -155,6 +155,25 @@ class CurvedRect(Path):
         self.add_point(pos+V(width/2, -height/2))
         self.add_point(PArc(None, radius=siderad, direction='cw', length='short'))
 
+
+
+class Parallelogram(Path):
+    def __init__(self, pos, topWidth, bottomWidth, height, **config):
+        self.init(config)
+        if 'rad' in config:
+            rad=config['rad']
+        else:
+            rad=0
+
+        points = [V(topWidth/2, height/2), V(bottomWidth, -height/2), V(-bottomWidth/2, -height/2), V(-topWidth/2, height/2)]
+        if rad:
+            for  p in points:
+                self.add_point(PIncurve(p, radius=rad))
+        else:
+            for p in points:
+                self.add_point(PSharp(p))
+
+
 class RectFromTo(Path):
     def __init__(self, cutFrom, to, width, **config):
         self.init(config)
