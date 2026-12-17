@@ -157,7 +157,7 @@ class CurvedRect(Path):
 
 
 
-class Parallelogram(Path):
+class Trapesium(Path):
     def __init__(self, pos, topWidth, bottomWidth, height, **config):
         self.init(config)
         self.closed=True
